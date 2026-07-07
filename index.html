@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRE-ESRD 慢性腎臟病日報表系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            /* 水藍綠色漸層背景 */
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 0%, #a1c4fd 0%, #c2e9fb 100%);
+            background-attachment: fixed;
+        }
+        
+        /* 自定義滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #88aca1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5c8d80; 
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen py-8 px-4 md:px-8">
+
+    <div class="max-w-5xl mx-auto">
+        <!-- 頁首 -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold text-teal-800 drop-shadow-sm">
+                <span class="text-4xl mr-2">🩺</span>PRE-ESRD 日報表
+            </h1>
+        </div>
+
+        <!-- 主要表單卡片 -->
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl overflow-hidden">
+            <form id="ckdForm" class="p-6 md:p-8" onsubmit="handleFormSubmit(event)">
+                
+                <!-- 基本資料區塊 -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-teal-700 border-b-2 border-teal-200 pb-2 mb-4">基本資料</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">日期</label>
+                            <input type="date" id="recordDate" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">個案ID <span class="text-red-500">*</span></label>
+                            <input type="text" id="patientId" required placeholder="請輸入個案ID" class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border">
+                        </div>
+                        <div class="md:col-span-2 flex items-center space-x-6 mt-2">
+                            <div class="flex items-center">
+                                <span class="text-sm font-medium text-gray-700 mr-3">照會營養師：</span>
+                                <label class="inline-flex items-center mr-4 cursor-pointer">
+                                    <input type="radio" name="dietitian" value="有" class="text-teal-600 focus:ring-teal-500">
+                                    <span class="ml-2">有</span>
+                                </label>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="dietitian" value="無" checked class="text-teal-600 focus:ring-teal-500">
+                                    <span class="ml-2">無</span>
+                                </label>
+                            </div>
+                            <div class="flex items-center border-l-2 pl-6">
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="isNewCase" onchange="toggleNewCaseSection()" class="w-5 h-5 text-teal-600 rounded focus:ring-teal-500">
+                                    <span class="ml-2 font-bold text-teal-700">新案 (點擊展開詳細資料)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 新案詳細資料區塊 (預設隱藏) -->
+                <div id="newCaseSection" class="hidden mb-8 bg-teal-50 p-5 rounded-xl border border-teal-100 fade-in">
+                    <h2 class="text-lg font-bold text-teal-800 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                        新案詳細資料
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">姓名</label>
+                            <input type="text" id="patientName" class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">分級 (Stage)</label>
+                            <select id="ckdStage" class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border bg-white">
+                                <option value="">請選擇</option>
+                                <option value="1">Stage 1</option>
+                                <option value="2">Stage 2</option>
+                                <option value="3">Stage 3</option>
+                                <option value="4">Stage 4</option>
+                                <option value="5">Stage 5</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">年齡</label>
+                                <input type="number" id="patientAge" min="0" class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">性別</label>
+                                <div class="flex items-center h-[42px] space-x-2">
+                                    <label class="inline-flex items-center"><input type="radio" name="gender" value="男" class="text-teal-600 focus:ring-teal-500"><span class="ml-1">男</span></label>
+                                    <label class="inline-flex items-center"><input type="radio" name="gender" value="女" class="text-teal-600 focus:ring-teal-500"><span class="ml-1">女</span></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">醫師</label>
+                            <select id="doctor" class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border bg-white">
+                                <option value="">請選擇醫師</option>
+                                <option value="蔡任弼">蔡任弼</option><option value="陳宜鈞">陳宜鈞</option><option value="黃振森">黃振森</option>
+                                <option value="李振豪">李振豪</option><option value="徐儒將">徐儒將</option><option value="林家宏">林家宏</option>
+                                <option value="黃柏諭">黃柏諭</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">他科轉介</label>
+                            <select id="referral" class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 p-2 border bg-white">
+                                <option value="">請選擇科別</option>
+                                <option value="新陳代謝科">新陳代謝科</option><option value="心臟血管科">心臟血管科</option><option value="免疫風濕科">免疫風濕科</option>
+                                <option value="家庭醫學科">家庭醫學科</option><option value="神經內外科">神經內外科</option><option value="血液/放射腫瘤科">血液/放射腫瘤科</option>
+                                <option value="肝膽腸胃科">肝膽腸胃科</option><option value="急診內外科">急診內外科</option><option value="其他">其他</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">收案原發 (單選)</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm bg-white p-3 rounded border border-gray-200">
+                            <!-- JS 生成 -->
+                            <script>
+                                const primaryCauses = ['慢性腎絲球腎炎', '糖尿病', '高血壓', '泌尿系統疾病', '慢性腎間質腎炎', '遺傳性腎臟疾病', '痛風性腎病變', '免疫性疾病', '其他'];
+                                primaryCauses.forEach(cause => {
+                                    document.write(`<label class="inline-flex items-center"><input type="radio" name="primaryCause" value="${cause}" class="text-teal-600 focus:ring-teal-500"><span class="ml-2">${cause}</span></label>`);
+                                });
+                            </script>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">新收案之危險 (複選)</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm bg-white p-3 rounded border border-gray-200">
+                            <!-- JS 生成 -->
+                            <script>
+                                const riskFactors = ['高血壓', '高膽固醇', '糖尿病', '抽菸', '喝酒', '痛風', '惡性腫瘤', '慢性肝病', '心臟血管疾病'];
+                                riskFactors.forEach(risk => {
+                                    document.write(`<label class="inline-flex items-center"><input type="checkbox" name="riskFactors" value="${risk}" class="rounded text-teal-600 focus:ring-teal-500"><span class="ml-2">${risk}</span></label>`);
+                                });
+                            </script>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 護理指導區塊 -->
+                <div class="mb-6">
+                    <div class="border-b-2 border-teal-200 pb-2 mb-4">
+                        <h2 class="text-xl font-bold text-teal-700">護理指導</h2>
+                    </div>
+                    
+                    <!-- 護理指導容器 (由 JS 動態生成) -->
+                    <div id="nursingInstructionContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 內容將由 initNursingInstructions() 注入 -->
+                    </div>
+                </div>
+
+                <!-- 送出按鈕 -->
+                <div class="mt-10 flex justify-center border-t pt-6">
+                    <button type="submit" id="submitBtn" class="w-full md:w-1/3 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 text-lg flex justify-center items-center">
+                        <svg id="submitIcon" class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <svg id="loadingIcon" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span id="submitText">填寫完畢，送出表單</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 成功提示 Modal -->
+    <div id="successModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <!-- 背景遮罩 -->
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <!-- Modal 內容 -->
+            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm w-full fade-in">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 text-center">
+                    <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
+                        <svg class="h-10 w-10 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl leading-6 font-bold text-gray-900 mb-2" id="modal-title">
+                        新增成功！
+                    </h3>
+                    <p class="text-sm text-gray-500">
+                        此筆資料已成功記錄並送出。
+                    </p>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="button" onclick="prepareNextForm()" class="w-full inline-flex justify-center rounded-xl border border-transparent shadow-sm px-4 py-3 bg-teal-600 text-base font-medium text-white hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 sm:w-auto sm:text-sm">
+                        新增下一筆
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 邏輯 -->
+    <script>
+        // 護理指導項目定義
+        const nursingData = {
+            "Stage 1": [
+                "1-1.認識腎臟的基本構造與功能", "1-2.簡介腎臟疾病常見症狀", 
+                "1-3.腎臟病常見檢查之介紹", "1-4.腎臟病常見檢驗值之介紹", 
+                "1-5.腎臟穿刺切片檢查之介紹", "1-6.類固醇藥物之護理指導", 
+                "1-7.腎臟病日常生活保健與預防", "1-8.教導定期追蹤之重要性"
+            ],
+            "Stage 2": [
+                "2-1.腎臟疾病分期介紹及注意事項", "2-2.腎臟疾病異常臨床檢驗值及處理", 
+                "2-3.簡介腎臟病之危險因子", "2-4.簡介高血壓及其併發症", 
+                "2-5.簡介高血脂及其併發症", "2-6.簡介糖尿病及其併發症"
+            ],
+            "Stage 3": [
+                "3-1.簡介慢性腎衰竭", "3-2.慢性腎衰竭常見症狀與處理", 
+                "3-3.影響腎功能惡化的因子", "3-4.血液透析治療介紹", 
+                "3-5.腹膜透析治療介紹", "3-6.正確透析時機介紹"
+            ],
+            "Stage 4": [
+                "4-1.感染對腎臟衰竭之影響", "4-2.貧血治療：使用EPO與鐵劑治療", 
+                "4-3.慢性腎衰竭併發症之介紹與預防", "4-4.持續介紹透析治療（HD、PD、換腎）", 
+                "4-5.介紹透析治療通路（動靜脈廔管、雙腔導管、腹膜透析導管）", "4-6.介紹安寧療護"
+            ],
+            "Stage 5": [
+                "5-1.把握緊急就醫黃金時段", "5-2.血管通路的照護", 
+                "5-3.腹膜透析導管的照護", "5-4.透析治療合併症介紹（血液透析、腹膜透析）", 
+                "5-5.換腎準備須知介紹", "5-6.持續安寧療護"
+            ]
+        };
+
+        // 頁面載入初始化
+        window.onload = function() {
+            // 預設日期為今天
+            document.getElementById('recordDate').valueAsDate = new Date();
+            
+            // 初始化護理指導選項
+            initNursingInstructions();
+        };
+
+        // 生成護理指導區塊 HTML
+        function initNursingInstructions() {
+            const container = document.getElementById('nursingInstructionContainer');
+            let html = '';
+
+            for (const [stage, items] of Object.entries(nursingData)) {
+                html += `
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <h3 class="font-bold text-teal-800 text-lg mb-3 border-b border-teal-200 pb-1">${stage}</h3>
+                        <div class="space-y-2">
+                `;
+                
+                items.forEach(item => {
+                    html += `
+                        <label class="flex items-start cursor-pointer hover:bg-teal-50 p-1 rounded transition-colors">
+                            <input type="checkbox" name="nursingItems" value="${item}" class="mt-1 w-4 h-4 text-teal-600 rounded focus:ring-teal-500 flex-shrink-0">
+                            <span class="ml-2 text-sm text-gray-700 leading-snug">${item}</span>
+                        </label>
+                    `;
+                });
+                
+                html += `</div></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        // 切換新案區塊顯示
+        function toggleNewCaseSection() {
+            const isNew = document.getElementById('isNewCase').checked;
+            const section = document.getElementById('newCaseSection');
+            if (isNew) {
+                section.classList.remove('hidden');
+            } else {
+                section.classList.add('hidden');
+            }
+        }
+
+        // 處理表單送出
+        async function handleFormSubmit(event) {
+            event.preventDefault(); // 阻止重新整理頁面
+            
+            // =========================================================
+            // 這裡已經為您替換為您專屬的 Google Apps Script 網址
+            // =========================================================
+            const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwU0oxQDevUfGZfI8dw_LmVyvoul05OrDJMXI2p76KKqbKeKRUwZ0rsxGFLuEIP4z5eTA/exec"; 
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const submitIcon = document.getElementById('submitIcon');
+            const loadingIcon = document.getElementById('loadingIcon');
+            const submitText = document.getElementById('submitText');
+
+            // 1. 取得勾選的護理指導項目
+            const checkboxes = document.querySelectorAll('input[name="nursingItems"]:checked');
+            let nursingList = [];
+            checkboxes.forEach(cb => {
+                nursingList.push(cb.value);
+            });
+
+            // 取得其他表單欄位資料
+            const gender = document.querySelector('input[name="gender"]:checked')?.value || '';
+            const dietitian = document.querySelector('input[name="dietitian"]:checked')?.value || '';
+            const primaryCause = document.querySelector('input[name="primaryCause"]:checked')?.value || '';
+            const riskFactors = Array.from(document.querySelectorAll('input[name="riskFactors"]:checked')).map(cb => cb.value).join('、');
+
+            const postData = {
+                recordDate: document.getElementById('recordDate').value,
+                patientId: document.getElementById('patientId').value,
+                dietitian: dietitian,
+                isNewCase: document.getElementById('isNewCase').checked,
+                patientName: document.getElementById('patientName').value,
+                ckdStage: document.getElementById('ckdStage').value,
+                patientAge: document.getElementById('patientAge').value,
+                gender: gender,
+                doctor: document.getElementById('doctor').value,
+                referral: document.getElementById('referral').value,
+                primaryCause: primaryCause,
+                riskFactors: riskFactors,
+                nursingItems: nursingList.join('\n') // 使用換行符號隔開多選項
+            };
+            
+            // 變更按鈕狀態為載入中
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            submitIcon.classList.add('hidden');
+            loadingIcon.classList.remove('hidden');
+            submitText.textContent = "資料傳送中...";
+
+            try {
+                // 發送 POST 請求至 Google Apps Script
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // 加入這行：強制忽略 CORS 錯誤，確保資料順利送出
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8', 
+                    },
+                    body: JSON.stringify(postData)
+                });
+                
+                // 2. 顯示成功 Modal
+                document.getElementById('successModal').classList.remove('hidden');
+                
+            } catch (error) {
+                alert("資料傳送失敗，請檢查網路連線或 Apps Script 網址是否正確。\n錯誤訊息：" + error);
+            } finally {
+                // 恢復按鈕狀態
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                submitIcon.classList.remove('hidden');
+                loadingIcon.classList.add('hidden');
+                submitText.textContent = "填寫完畢，送出表單";
+            }
+        }
+
+        // 準備新增下一筆 (清空表單)
+        function prepareNextForm() {
+            // 隱藏 Modal
+            document.getElementById('successModal').classList.add('hidden');
+            
+            // 重置表單，但保留日期
+            const currentDate = document.getElementById('recordDate').value;
+            document.getElementById('ckdForm').reset();
+            document.getElementById('recordDate').value = currentDate;
+            
+            // 如果新案區塊展開著，則隱藏
+            document.getElementById('isNewCase').checked = false;
+            toggleNewCaseSection();
+            
+            // 回到網頁頂部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
